@@ -1,5 +1,22 @@
 {
-  "generatedAt": "2026-11-03T11:32:05.371Z",
+  "generatedAt": "2026-12-09T05:06:54.766Z",
   "scope": "public",
-  "notes": []
+  "notes": [
+    {
+      "id": "dsa/graphs/bfs",
+      "title": "Breadth-First Search",
+      "tags": [
+        "dsa",
+        "graphs",
+        "traversal"
+      ],
+      "font": "Kalam",
+      "ink": "ballpoint_blue",
+      "paper": "ruled_margin",
+      "seed": 4219,
+      "updatedAt": "2026-12-09T05:06:54.764Z",
+      "path": "/notes/dsa/graphs/bfs.md",
+      "scope": "public"
+    }
+  ]
 }
