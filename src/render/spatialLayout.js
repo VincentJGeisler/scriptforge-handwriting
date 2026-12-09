@@ -211,6 +211,40 @@ export function rectsOverlap(a, b, pad = 0) {
  * Tracks all placed diagrams/callouts/text blocks on a page, carves out collision-free
  * horizontal line intervals for text wrapping, and resolves diagram-diagram overlaps.
  */
+/**
+ * Resolves the width a diagram will actually be drawn at, given the raw
+ * natural width, the column width, and the placement layout descriptor.
+ *
+ * Exported so the height estimator can measure at the same width the renderer
+ * will use. Estimating at column width and drawing at 46% of it produces a
+ * height mismatch: the graph is re-laid-out at the narrower width, grows
+ * taller, and any caption then overflows the reserved exclusion rectangle.
+ */
+export function resolveDiagramWidth({ naturalW, colWidth, layout = {}, scale = 1 }) {
+  const colW = colWidth;
+  const place = (String(layout.place || 'auto')).toLowerCase();
+  const s = Number(scale || 1);
+
+  let targetW = naturalW * s;
+  if (layout.widthSpec) {
+    if (layout.widthSpec.type === 'fraction') {
+      targetW = colW * layout.widthSpec.value * s;
+    } else if (layout.widthSpec.type === 'px') {
+      targetW = Math.min(colW, layout.widthSpec.value * s);
+    }
+  } else if (place === 'right' || place === 'left') {
+    targetW = Math.min(colW * 0.46, Math.max(160, naturalW * s));
+  } else if (place === 'row') {
+    targetW = Math.min(colW * 0.48, Math.max(150, naturalW * s));
+  } else if (place === 'full') {
+    targetW = colW;
+  } else {
+    targetW = Math.min(colW, naturalW * s);
+  }
+
+  return Math.min(colW, Math.max(110, Math.round(targetW)));
+}
+
 export class SpatialExclusionManager {
   constructor({
     colLeft = 92,
@@ -329,25 +363,8 @@ export class SpatialExclusionManager {
     const pad = Number(layout.pad ?? 12);
 
     // 1. Determine target width and scaled height
-    let targetW = naturalW * scale;
-    if (layout.widthSpec) {
-      if (layout.widthSpec.type === 'fraction') {
-        targetW = colW * layout.widthSpec.value * scale;
-      } else if (layout.widthSpec.type === 'px') {
-        targetW = Math.min(colW, layout.widthSpec.value * scale);
-      }
-    } else if (place === 'right' || place === 'left') {
-      targetW = Math.min(colW * 0.46, Math.max(160, naturalW * scale));
-    } else if (place === 'row') {
-      targetW = Math.min(colW * 0.48, Math.max(150, naturalW * scale));
-    } else if (place === 'full') {
-      targetW = colW;
-    } else {
-      targetW = Math.min(colW, naturalW * scale);
-    }
-
+    const w = resolveDiagramWidth({ naturalW, colWidth: colW, layout, scale });
     const aspect = naturalH / Math.max(1, naturalW);
-    const w = Math.min(colW, Math.max(110, Math.round(targetW)));
     const h = Math.max(60, Math.round(w * aspect));
 
     // 2. Compute desired initial (x, y) based on placement mode
