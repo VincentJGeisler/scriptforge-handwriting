@@ -16,8 +16,11 @@
     <link rel="icon" type="image/svg+xml" href="assets/brand/scriptforge-mark.svg">
     <!-- Rough.js for hand-sketched geometric primitives (vendored, MIT, see assets/vendor/rough.LICENSE) -->
     <script src="assets/vendor/rough.js"></script>
-    <!-- Lucide Icons (deferred: the studio must boot even when the CDN is unreachable) -->
-    <script src="https://unpkg.com/lucide@1.61.0" defer></script>
+    <!-- Lucide Icons v1.61.0 — vendored locally (fork change 2026-12-08).
+         Upstream loaded this from unpkg.com with no pin and no SRI; the CDN
+         dependency is removed entirely so the studio is genuinely offline.
+         See assets/vendor/lucide.LICENSE for provenance and checksums. -->
+    <script src="assets/vendor/lucide.min.js" defer></script>
     <!-- Handwriting + UI fonts, self-hosted (see assets/fonts/NOTICE.md) -->
     <link rel="stylesheet" href="assets/styles/fonts.css">
     <link rel="stylesheet" href="assets/styles/tailwind.css">
