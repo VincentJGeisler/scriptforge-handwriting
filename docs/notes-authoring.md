@@ -43,9 +43,35 @@ seed: 4219
 | `ink` | `ballpoint_blue`, `gel_navy`, `pilot_black`, `graphite`, `crimson` | Selects the ink profile. |
 | `paper` | `ruled_margin`, `engineering_grid`, `cornell`, `blank_a4` | Selects the stationery. |
 | `seed` | integer | Reproducible variation; same seed = same page. |
+| `style` | preset name (e.g. `vince`) | Shorthand for `font`/`ink`/`paper`/`seed`. See below. |
 
 Unknown keys are ignored with a warning. Invalid `font`, `ink` or `paper` values
 fail validation.
+
+### Style presets
+
+A `style:` key expands into the handwriting keys, so a note does not restate the
+same four lines every time:
+
+```markdown
+---
+title: System Architecture
+style: vince
+---
+```
+
+`style: vince` → `Caveat` / `graphite` / `engineering_grid` / seed `4217`.
+
+Any key written explicitly in the note overrides the preset value:
+
+```markdown
+style: vince
+ink: crimson        # your hand, in red
+```
+
+Presets live in `shared/style-presets.mjs`. Adding one is a single object entry.
+An unknown preset name fails validation (it is not silently ignored).
+
 
 ---
 

@@ -5,6 +5,7 @@
  */
 
 import { splitFrontmatter, SUPPORTED_FONTS, SUPPORTED_INKS, SUPPORTED_PAPERS } from '../../shared/note-format.mjs';
+import { expandStylePreset } from '../../shared/style-presets.mjs';
 import { setInk, scheduleRender } from './controls.js';
 import { setHandSeed } from '../core/state.js';
 
@@ -79,6 +80,13 @@ function populateSelect() {
 }
 
 function applyMeta(meta = {}) {
+    // `style:` is shorthand for font/ink/paper/seed. Expand it before applying so the
+    // studio controls reflect the resolved look. Explicit keys override the preset.
+    if (meta.style) {
+        const { meta: expanded } = expandStylePreset(meta.style, meta);
+        meta = expanded;
+    }
+
     if (meta.font && SUPPORTED_FONTS.includes(meta.font)) {
         const el = document.getElementById('fontArchetype');
         if (el) {

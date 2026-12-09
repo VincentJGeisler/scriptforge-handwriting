@@ -12,6 +12,8 @@ import {
     loadPreset,
     applyStylePreset,
     resetStylePreset,
+    saveCurrentStyleAsDefault,
+    syncPageDirective,
     insertSnippet,
     insertCustomImageTag,
     openInsertPalette,
@@ -94,6 +96,10 @@ export function initEvents() {
             case 'resetStylePreset':
                 resetStylePreset();
                 break;
+            case 'saveStyleDefaults':
+            case 'save-style-defaults':
+                saveCurrentStyleAsDefault();
+                break;
             case 'snippet':
             case 'insertSnippet':
             case 'insert-snippet':
@@ -168,6 +174,10 @@ export function initEvents() {
             const suffix = t.id === 'slantAngle' ? '°' : '';
             updateSlider(t.id, suffix);
         } else if (t.tagName === 'SELECT' || t.type === 'checkbox') {
+            // Page geometry lives in the document's @page directive, so the selector
+            // writes it back into the text. Otherwise a stale directive in the note
+            // silently outranks the dropdown and the two disagree.
+            if (t.id === 'pagePreset') syncPageDirective(t.value);
             scheduleRender();
         }
     });

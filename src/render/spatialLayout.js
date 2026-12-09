@@ -195,6 +195,48 @@ export function parsePageDirective(line) {
 }
 
 /**
+ * Rewrites (or inserts) the leading `@page` directive so it matches a chosen
+ * page preset. Keeping the directive in the document means the dropdown and the
+ * text can never disagree about page geometry.
+ *
+ * The directive is only recognised at the start of the document by the renderer,
+ * so this writes it as the first line. Any existing `@page` line anywhere in the
+ * text is removed first, so a stale directive cannot outrank the new one.
+ *
+ * @param {string} text        Full document text.
+ * @param {object} preset      PAGE_PRESETS entry, e.g. PAGE_PRESETS['a4-2col'].
+ * @returns {string}           Text with exactly one leading @page directive.
+ */
+export function setPageDirective(text, preset) {
+  const source = String(text ?? '');
+  if (!preset || !preset.id) return source;
+
+  // Drop every existing @page line; the renderer only honours a leading one, but a
+  // leftover further down would be confusing to a human editing the note.
+  const stripped = source
+    .split('\n')
+    .filter((line) => !/^\s*@page\b/i.test(line))
+    .join('\n')
+    .replace(/^\n+/, '');
+
+  const directive = `@page size=${preset.id} cols=${preset.cols}`;
+  return `${directive}\n${stripped}`;
+}
+
+/**
+ * Returns the page preset id declared by a document's leading @page directive,
+ * or null when the document does not declare one.
+ */
+export function pageDirectivePreset(text) {
+  for (const line of String(text ?? '').split('\n')) {
+    if (!line.trim()) continue;
+    const cfg = parsePageDirective(line);
+    return cfg && cfg.preset ? cfg.preset : null;
+  }
+  return null;
+}
+
+/**
  * 2D Axis-Aligned Bounding Box (AABB) intersection test with safety padding.
  */
 export function rectsOverlap(a, b, pad = 0) {

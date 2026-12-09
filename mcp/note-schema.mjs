@@ -26,13 +26,18 @@ import {
     SUPPORTED_INKS,
     SUPPORTED_PAPERS
 } from '../shared/note-format.mjs';
+import {
+    expandStylePreset,
+    SUPPORTED_STYLES
+} from '../shared/style-presets.mjs';
 
 export {
     splitFrontmatter,
     deriveTitle,
     SUPPORTED_FONTS,
     SUPPORTED_INKS,
-    SUPPORTED_PAPERS
+    SUPPORTED_PAPERS,
+    SUPPORTED_STYLES
 };
 
 /** Mirrors the route table in `src/render/diagrams/index.js`. */
@@ -267,6 +272,24 @@ export function validateNote(text, { slug = '' } = {}) {
     const warnings = [];
 
     const meta = front.meta || {};
+
+    // `style:` expands into font/ink/paper/seed. Explicit keys win, so expand first and
+    // then validate whatever the note ends up meaning.
+    if (meta.style !== undefined) {
+        const { meta: expanded, error } = expandStylePreset(meta.style, meta);
+        if (error) {
+            errors.push({
+                line: 2,
+                message: `Unknown style preset "${meta.style}".`,
+                example: SUPPORTED_STYLES.length
+                    ? `Use one of: ${SUPPORTED_STYLES.join(', ')}.`
+                    : 'No style presets are defined.'
+            });
+        } else {
+            Object.assign(meta, expanded);
+        }
+    }
+
     if (meta.font && !SUPPORTED_FONTS.includes(meta.font)) {
         errors.push({
             line: 2,
@@ -292,7 +315,7 @@ export function validateNote(text, { slug = '' } = {}) {
         warnings.push({ line: 2, message: `Frontmatter seed "${meta.seed}" is not a number and will be ignored.` });
     }
     for (const key of Object.keys(meta)) {
-        if (!['title', 'tags', 'font', 'ink', 'paper', 'seed'].includes(key)) {
+        if (!['title', 'tags', 'font', 'ink', 'paper', 'seed', 'style'].includes(key)) {
             warnings.push({ line: 2, message: `Unknown frontmatter key "${key}" is ignored.` });
         }
     }

@@ -7,7 +7,17 @@ import { state, setHandSeed, setInkKey, toggleInspectVariance } from '../core/st
 import { PRESETS } from '../data/presets.js';
 import { STYLE_PRESETS, DEFAULT_STYLE_PRESET } from '../data/style-presets.js';
 import { SNIPPETS, SNIPPET_CATEGORIES } from './snippets.js';
+import {
+    loadStyleDefaults,
+    saveStyleDefaults,
+    loadSavedStyle,
+    saveSavedStyle,
+    captureCurrentStyle,
+    applyStyleBundle,
+    listStyleChoices
+} from './styleStore.js';
 import { renderFullPage } from '../render/page.js';
+import { setPageDirective, PAGE_PRESETS } from '../render/spatialLayout.js';
 import { exportMultiPagePdf, exportCurrentPagePng } from '../render/pdfExport.js';
 
 let renderFrameId = null;
@@ -117,12 +127,146 @@ export function applyStylePreset(key = DEFAULT_STYLE_PRESET) {
     const hint = document.getElementById('stylePresetHint');
     if (hint) hint.textContent = preset.description;
 
+    syncStylePresetSelect(key);
+
     scheduleRender();
     return key;
 }
 
 export function resetStylePreset() {
     return applyStylePreset(DEFAULT_STYLE_PRESET);
+}
+
+/** Current ink key, for capturing a style bundle. */
+export function getInk() {
+    return state.inkKey;
+}
+
+/**
+ * Fills the style dropdown with the saved custom style (if any) followed by every
+ * curated preset, and wires change handling.
+ */
+export async function initStylePresetSelect() {
+    const select = document.getElementById('stylePresetSelect');
+    if (!select) return;
+
+    const { style: saved } = await loadSavedStyle();
+    const choices = listStyleChoices(STYLE_PRESETS, saved);
+
+    select.innerHTML = '';
+    for (const choice of choices) {
+        const option = document.createElement('option');
+        option.value = choice.value;
+        option.textContent = choice.saved ? `${choice.label} (saved)` : choice.label;
+        if (choice.description) option.title = choice.description;
+        select.appendChild(option);
+    }
+
+    select.addEventListener('change', async () => {
+        const value = select.value;
+        if (value === '__saved__') {
+            const { style: bundle } = await loadSavedStyle();
+            if (bundle) {
+                applyStyleBundle(bundle, { setInk, sliderSuffix: SLIDER_SUFFIX });
+                const hint = document.getElementById('stylePresetHint');
+                if (hint) hint.textContent = bundle.description || 'Your saved starting look.';
+                scheduleRender();
+            }
+        } else if (STYLE_PRESETS[value]) {
+            applyStylePreset(value);
+        }
+    });
+
+    return select;
+}
+
+/** Keeps the dropdown in step when a preset is applied from a button. */
+function syncStylePresetSelect(key) {
+    const select = document.getElementById('stylePresetSelect');
+    if (!select) return;
+    if ([...select.options].some(o => o.value === key)) select.value = key;
+}
+
+/** Saves whatever the studio currently shows as the starting look for new sessions. */
+export async function saveCurrentStyleAsDefault() {
+    const bundle = captureCurrentStyle(getInk);
+    const hint = document.getElementById('styleSaveHint');
+    if (!bundle) return false;
+
+    const { ok, source, errors } = await saveSavedStyle(bundle);
+
+    if (hint) {
+        hint.classList.remove('hidden');
+        if (ok) {
+            hint.textContent = source === 'file'
+                ? `Saved to ${'~/.scriptforge/style.json'}. New sessions start from this look.`
+                : 'Saved to this browser. New sessions will start from this look.';
+        } else {
+            hint.textContent = `Could not save — ${errors[0] || 'storage unavailable.'}`;
+        }
+    }
+
+    if (ok) {
+        const select = document.getElementById('stylePresetSelect');
+        if (select) {
+            if (![...select.options].some(o => o.value === '__saved__')) {
+                const option = document.createElement('option');
+                option.value = '__saved__';
+                option.textContent = 'My Style (saved)';
+                select.insertBefore(option, select.firstChild);
+            }
+            select.value = '__saved__';
+        }
+    }
+
+    return ok;
+}
+
+/** Applies the saved starting look at startup, falling back to the default preset. */
+export async function initSavedStyle() {
+    const { style: saved } = await loadSavedStyle();
+    if (saved && applyStyleBundle(saved, { setInk, sliderSuffix: SLIDER_SUFFIX })) {
+        const hint = document.getElementById('stylePresetHint');
+        if (hint) hint.textContent = saved.description || 'Your saved starting look.';
+        const select = document.getElementById('stylePresetSelect');
+        if (select && [...select.options].some(o => o.value === '__saved__')) {
+            select.value = '__saved__';
+        }
+        return true;
+    }
+    applyStylePreset(DEFAULT_STYLE_PRESET);
+    return false;
+}
+
+/**
+ * Writes the chosen page preset into the document's leading @page directive so the
+ * dropdown and the note text cannot disagree about page geometry.
+ *
+ * Preserves cursor position by tracking how the text length changed.
+ */
+export function syncPageDirective(presetId) {
+    const editor = document.getElementById('docInput');
+    const preset = PAGE_PRESETS[presetId];
+    if (!editor || !preset) return false;
+
+    const before = editor.value;
+    const after = setPageDirective(before, preset);
+    if (after === before) return false;
+
+    // Keep the caret where the user left it, offset by the change in text length
+    // before the caret position.
+    const caret = editor.selectionStart ?? before.length;
+    const delta = after.length - before.length;
+
+    editor.value = after;
+    const next = Math.max(0, Math.min(after.length, caret + delta));
+    try {
+        editor.setSelectionRange(next, next);
+    } catch {
+        // Some input states disallow selection changes; harmless.
+    }
+
+    return true;
 }
 
 export function insertAtCursor(insertStr) {

@@ -3,7 +3,7 @@
  * No DOM, no Node APIs: safe to import from either environment.
  */
 
-export const FRONTMATTER_KEYS = ['title', 'tags', 'font', 'ink', 'paper', 'seed'];
+export const FRONTMATTER_KEYS = ['title', 'tags', 'font', 'ink', 'paper', 'seed', 'style'];
 
 export const SUPPORTED_FONTS = [
     'Caveat',
