@@ -1,5 +1,32 @@
 # Changelog
 
+## [1.3.0] - 2026-12-10
+
+Thanks to [@VincentJGeisler](https://github.com/VincentJGeisler) for the security fix,
+layout work and the style-persistence feature below.
+
+### Added
+
+- Studio style dropdown with saved custom defaults, backed by a local
+  `~/.scriptforge/style.json` file (falling back to `localStorage`) via the dev server's
+  `/api/style` endpoint.
+- `style:` frontmatter preset that expands into font/ink/paper/seed, with explicit keys
+  winning, shared by the reader, MCP validator and studio.
+- Page-geometry dropdown that writes the `@page` directive back into the note text so the
+  selector and the document cannot disagree.
+- Demo note `notes/dsa/graphs/bfs.md`.
+- `assets/vendor/lucide.LICENSE` documenting the vendored icon library and its checksums.
+
+### Changed
+
+- Lucide icons are now vendored locally at v1.61.0 with verified checksums; the unpkg CDN
+  dependency (unpinned, no SRI) is removed and the studio is fully offline.
+- Diagram height is measured at the width the diagram is actually drawn at, not the full
+  column width, so narrow floats no longer overflow their reserved space or clip captions.
+- `docs/notes-authoring.md` documents the `layout=layered` limitation and the
+  `layout=hasse | levels=...` workaround.
+- Agent skill bumped to 1.0.2.
+
 ## [1.2.0] - 2026-11-05
 
 ### Added

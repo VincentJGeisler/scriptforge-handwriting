@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/shyler-web/scriptforge-handwriting/releases"><img src="https://img.shields.io/badge/release-v1.2.0-4f46e5" alt="Release"></a>
+  <a href="https://github.com/shyler-web/scriptforge-handwriting/releases"><img src="https://img.shields.io/badge/release-v1.3.0-4f46e5" alt="Release"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT"></a>
   <a href="https://github.com/shyler-web/scriptforge-handwriting"><img src="https://img.shields.io/badge/Star_on_GitHub-181717?logo=github&logoColor=white" alt="Star ScriptForge on GitHub"></a>
 </p>
@@ -640,7 +640,11 @@ node scripts/build-tailwind.mjs
   internal planning material are ignored too.
 - The image tracer is fully offline (1px Zhang–Suen centerline tracing). No API key is read
   or stored.
-- Lucide icons load from a CDN and fail gracefully offline; everything else is self-hosted.
+- Lucide icons are vendored locally (`assets/vendor/lucide.min.js`, ISC), so there is no CDN
+  dependency at all; all assets are self-hosted.
+- The optional dev-server endpoint `/api/style` saves studio defaults to
+  `~/.scriptforge/style.json` (or `SCRIPTFORGE_STYLE_FILE`). It has no authentication, so run
+  the dev server on `localhost` only — it is never part of the static GitHub Pages build.
 
 ---
 
@@ -664,7 +668,8 @@ node scripts/build-tailwind.mjs
 ScriptForge was split out of a single 2090-line HTML file. The split was verified
 pixel-identical against the original: rendered canvas bytes, interactive control behaviour
 and the image-to-diagram pipeline all match. Vendored assets retain their original licences;
-see `assets/vendor/rough.LICENSE`, `assets/fonts/OFL.txt` and `assets/fonts/NOTICE.md`.
+see `assets/vendor/rough.LICENSE`, `assets/vendor/lucide.LICENSE`, `assets/fonts/OFL.txt` and
+`assets/fonts/NOTICE.md`.
 
 ## License and attribution
 
