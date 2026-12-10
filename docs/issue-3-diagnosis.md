@@ -1,5 +1,12 @@
 # ScriptForge — layered layout: diagnosis of issue #3
 
+> **Superseded by the BFS fix:** this document records the earlier investigation,
+> not the current contract. Undirected/mixed layered graphs now use `root=` or the
+> first declared node for shortest-path ranks; see `docs/notes-authoring.md`.
+> Two baseline corrections: cycles do not universally collapse (equal eccentricities
+> cause collapse), and the seven-node example below contains cycles, including
+> A–B–F–C–A. Its old three-row output came from eccentricities 2, 3, and 4.
+
 **Author:** Vince Geisler (@VincentJGeisler)
 **Date:** 10 December 2026
 **Version tested:** v1.3.0 (`ca89997`)

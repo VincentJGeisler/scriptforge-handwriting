@@ -149,23 +149,42 @@ Aliases: `circuit`, `schematic`, `flipflop`, `dfa`, `nfa`, `fsm`, `tree`, `list`
 | `edges=` | `u-v` undirected, `u->v` directed, optional `:label`. |
 | `layout=` | `auto`, `layered`, `circular`, `bipartite`, `tree`, `hasse`. **See the note below on `layered`.** |
 | `levels=` | `id:level,...` for `hasse`. **Level 0 renders at the bottom**, with higher levels above it — the mathematical Hasse convention, not top-down. |
+| `root=` | Starting vertex for undirected or mixed `layout=layered` graphs. Defaults to the first declared node. An undeclared root records a warning and uses that default. |
 | `highlight=` | Edges to emphasise. |
 | `highlightNodes=` | Nodes to emphasise. |
 | `showDegrees=true` | Writes `deg(v)` beside each node. |
 | `directed=true` | Arrowheads for all edges. |
 | `caption=` | Caption below the figure. |
 
-> **Note on `layout=layered`:** for a graph whose edges are all directed and acyclic, ranks come from
-> longest-path layering — sources above successors. **If the graph contains a cycle — including a diamond
-> written with undirected edges, where `A-B,A-C,B-D,C-D` is the cycle `A→B→D←C←A` — vertices are grouped
-> by eccentricity instead, and a symmetric graph collapses into a single row.**
->
-> These fallbacks do not establish a semantic hierarchy. An undirected edge does not say which node is
-> above which.
->
-> **To request a top-down hierarchy, use directed edges:** `edges=A->B,A->C,B->D,C->D`.
-> **For explicit ranks, use `layout=hasse` with `levels=`,** remembering that level 0 renders at the
-> bottom: to put A above B/C above D, write `levels=A:2,B:1,C:1,D:0`.
+**`layout=layered` uses these rules:**
+
+- **Undirected or mixed edges:** each row is a shortest-path BFS distance from `root=`;
+  without it, the first node in `nodes=` is the root. Edge endpoint order does not affect
+  distance ranks. Mixed graphs ignore arrow direction for placement but retain arrowheads.
+  All edges are preserved; each joins the same or adjacent rows. Nodes within a row are
+  ordered to reduce crossings. This is a drawing convention, not an inferred hierarchy.
+- **Disconnected components:** the named root's component is placed first, followed by
+  remaining components in node declaration order. Each remaining component uses its first
+  declared node as root. Components occupy separate horizontal boxes, with roots at the top;
+  isolated nodes form their own components. Wide drawings may exceed the column to preserve
+  minimum node separation.
+- **All-directed DAG:** longest-path ranks place sources above successors. `root=` does
+  not override these ranks. All-directed cycles retain the eccentricity fallback and can
+  still occupy a single row. Use `layout=circular` for a general directed cycle.
+
+```markdown
+[DIAGRAM: graph | nodes=A,B,C,D | edges=A-B,A-C,B-D,C-D | layout=layered | root=A]
+```
+
+This gives **A / B,C / D** from top to bottom. With `root=B`, it gives **B / A,D / C**.
+Reordering `nodes=` can change the default root; specify `root=` to keep distance ranks
+stable. In v1.3.0, cyclic undirected graphs instead used eccentricity groups, and forests
+used endpoint-order-dependent tree placement; existing layered drawings can therefore change.
+
+`layout=auto` still selects circular placement for cyclic graphs; add `layout=layered`
+explicitly to request BFS rows. `root=` does not change auto selection or explicit `tree`,
+`hasse`, `circular`, or `bipartite` placement. `levels=` controls Hasse only: to put A above
+B/C above D, use `layout=hasse | levels=A:2,B:1,C:1,D:0` (level 0 is at the bottom).
 
 ### Universal mathematical sketches (`[sketch: ...]`)
 

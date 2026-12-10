@@ -171,6 +171,12 @@ export function parseGraphSpec(params = {}) {
     }
     const hasLevels = Object.keys(levels).length > 0;
 
+    let root = String(params.root || '').trim();
+    if (root && !declared.has(root)) {
+        warnings.push(`root "${root}" was not declared - using the first declared node`);
+        root = '';
+    }
+
     // --- layout ------------------------------------------------------------
     let layout = String(params.layout || '').toLowerCase();
     const validLayouts = ['auto', 'layered', 'circular', 'bipartite', 'tree', 'hasse'];
@@ -191,6 +197,7 @@ export function parseGraphSpec(params = {}) {
         edges,
         layout,
         levels,
+        root: root || nodes[0]?.id || null,
         highlight: splitList(params.highlight),
         highlightNodes: splitList(params.highlightNodes),
         showDegrees: String(params.showDegrees || '').toLowerCase() === 'true',
@@ -295,14 +302,14 @@ function eccentricityLayers(spec, adjacency) {
 }
 
 /**
- * BFS distance layering from a chosen root.
+ * BFS distances within the chosen root's connected component.
  */
-function bfsLayers(spec, adjacency, rootId) {
+function bfsLayers(adjacency, rootId) {
     const layer = new Map();
     const queue = [rootId];
     layer.set(rootId, 0);
-    while (queue.length) {
-        const id = queue.shift();
+    for (let i = 0; i < queue.length; i++) {
+        const id = queue[i];
         for (const next of adjacency.get(id) || []) {
             if (!layer.has(next)) {
                 layer.set(next, layer.get(id) + 1);
@@ -310,11 +317,42 @@ function bfsLayers(spec, adjacency, rootId) {
             }
         }
     }
-    const maxLayer = Math.max(0, ...layer.values());
-    for (const node of spec.nodes) {
-        if (!layer.has(node.id)) layer.set(node.id, maxLayer + 1);
-    }
     return layer;
+}
+
+/**
+ * Place each undirected component in shortest-path rows. Components occupy
+ * separate horizontal boxes; their roots share the top row, not a parent.
+ */
+function placeUndirectedLayers(spec, adjacency, positions, usable) {
+    const remaining = new Set(spec.nodes.map((node) => node.id));
+    const components = [];
+    for (const root of [spec.root, ...remaining]) {
+        if (!remaining.has(root)) continue;
+        const depth = bfsLayers(adjacency, root);
+        const rows = [];
+        for (const [id, level] of depth) {
+            remaining.delete(id);
+            (rows[level] ||= []).push(id);
+        }
+        components.push(orderLayersByBarycentre(rows, adjacency));
+    }
+
+    const gap = 2 * NODE_R + MIN_SEPARATION;
+    const componentSpace = Math.max(0, usable - gap * (components.length - 1)) / components.length;
+    let left = NODE_R;
+    for (const rows of components) {
+        const columns = Math.max(...rows.map((row) => row.length));
+        const step = Math.max(MIN_SEPARATION, Math.min(110, componentSpace / columns));
+        const span = (columns - 1) * step;
+        rows.forEach((row, level) => {
+            const start = left + (span - (row.length - 1) * step) / 2;
+            row.forEach((id, column) => {
+                positions[id] = { x: start + column * step, y: NODE_R + level * LEVEL_GAP };
+            });
+        });
+        left += span + gap;
+    }
 }
 
 /**
@@ -370,23 +408,6 @@ function pickTreeRoot(spec) {
         if (!hasParent.has(node.id)) return node.id;
     }
     return spec.nodes[0].id;
-}
-
-/**
- * The vertex a layered graph is measured from when it has no natural source:
- * the one with the smallest degree, ties broken by declaration order.
- */
-function pickSmallestDegreeRoot(spec, adjacency) {
-    let best = spec.nodes[0].id;
-    let bestDegree = Infinity;
-    for (const node of spec.nodes) {
-        const degree = (adjacency.get(node.id) || []).length;
-        if (degree < bestDegree) {
-            bestDegree = degree;
-            best = node.id;
-        }
-    }
-    return best;
 }
 
 /**
@@ -777,22 +798,7 @@ export function computeGraphLayout(spec, opts = {}) {
             // below its deepest predecessor.
             const forward = buildForwardAdjacency(spec);
             const depth = longestPathLayers(spec, forward)
-                || eccentricityLayers(spec, adjacency)
-                || bfsLayers(spec, adjacency, pickSmallestDegreeRoot(spec, adjacency));
-            const byDepth = new Map();
-            for (const id of ids) {
-                const d = depth.get(id) || 0;
-                if (!byDepth.has(d)) byDepth.set(d, []);
-                byDepth.get(d).push(id);
-            }
-            rows = [];
-            for (let d = 0; d <= Math.max(0, ...byDepth.keys()); d++) rows.push(byDepth.get(d) || []);
-            rows = orderLayersByBarycentre(rows, adjacency);
-        } else if (hasCycle(spec.nodes, spec.edges)) {
-            // An undirected cycle is not a tree, so tree placement would
-            // recurse forever. Lay it out in rows by BFS eccentricity.
-            const depth = eccentricityLayers(spec, adjacency)
-                || bfsLayers(spec, adjacency, pickSmallestDegreeRoot(spec, adjacency));
+                || eccentricityLayers(spec, adjacency);
             const byDepth = new Map();
             for (const id of ids) {
                 const d = depth.get(id) || 0;
@@ -803,12 +809,9 @@ export function computeGraphLayout(spec, opts = {}) {
             for (let d = 0; d <= Math.max(0, ...byDepth.keys()); d++) rows.push(byDepth.get(d) || []);
             rows = orderLayersByBarycentre(rows, adjacency);
         } else {
-            // An undirected forest is already a tree, and a tree drawn in
-            // levels is exactly a layered graph: the root on top, its
-            // children below it.
-            routeStyle = 'straight';
-            placeTree(spec, adjacency, positions, usable);
-            rows = null;
+            // Undirected (or mixed) graphs use explicit root-distance ranks.
+            // Endpoint spelling does not imply parenthood, even in a forest.
+            placeUndirectedLayers(spec, adjacency, positions, usable);
         }
 
         if (rows) {

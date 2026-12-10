@@ -278,6 +278,49 @@ if (mod && mod.computeGraphLayout) {
     const l14 = layeredCycle('A-B,B-C,C-A');
     assert(l14 && Object.keys(l14.positions).length === 3,
       'an undirected cyclic graph with explicit layout=layered computes a finite layout');
+
+    const layered = (nodes, edges, extra = {}) => computeGraphLayout(
+        parseGraphSpec({ nodes, edges, layout: 'layered', ...extra }), { availWidth: WIDTH });
+    const ranksMatch = (layout, groups) => groups.every((group, rank) =>
+        group.every((id) => layout.positions[id].y === 17 + rank * 74));
+    const diamondEdges = 'A-B,A-C,B-D,C-D';
+    const diamond = layered('A,B,C,D', diamondEdges);
+    assert(ranksMatch(diamond, [['A'], ['B', 'C'], ['D']]),
+        'undirected diamond uses first-declared root and shortest-path ranks');
+    assert(diamond.routedEdges.length === 4, 'BFS layering preserves all diamond edges');
+    assert(ranksMatch(layered('A,B,C,D', diamondEdges, { root: 'B' }), [['B'], ['A', 'D'], ['C']]),
+        'explicit root changes the distance layers');
+    assert(ranksMatch(layered('D,C,B,A', diamondEdges, { root: 'A' }), [['A'], ['B', 'C'], ['D']]),
+        'explicit root keeps ranks stable when node declaration order changes');
+    assert(ranksMatch(layered('A,B,C', 'B-A,C-B'), [['A'], ['B'], ['C']]),
+        'reversing undirected endpoints does not change distance ranks');
+    assert(ranksMatch(layered('A,B,C', 'A-B,B-C,C-A'), [['A'], ['B', 'C']]),
+        'triangle has two BFS layers');
+    assert(ranksMatch(layered('A,B,C,D', 'A-B,A-C,A-D,B-C,B-D,C-D'), [['A'], ['B', 'C', 'D']]),
+        'complete graph has root and neighbour layers');
+    const seven = layered('A,B,C,D,E,F,G', 'A-B,A-C,A-D,A-E,B-F,C-F,D-G,E-G');
+    assert(ranksMatch(seven, [['A'], ['B', 'C', 'D', 'E'], ['F', 'G']]),
+        'asymmetric seven-node graph retains its three intended tiers');
+    assert(seven.routedEdges.every((edge) =>
+        Math.abs(seven.positions[edge.u].y - seven.positions[edge.v].y) <= 74),
+        'every undirected edge joins equal or adjacent BFS ranks');
+    const invalidRoot = parseGraphSpec({ nodes: 'A,B', edges: 'A-B', layout: 'layered', root: 'missing' });
+    assert(invalidRoot.root === 'A' && invalidRoot.warnings.some((warning) => warning.includes('root')),
+        'undeclared root warns and falls back to the first declared node');
+    assert(ranksMatch(computeGraphLayout(invalidRoot), [['A'], ['B']]),
+        'invalid-root fallback produces finite distance ranks');
+    const disconnected = layered('A,B,C,D,E', 'A-B,C-D', { root: 'D' });
+    assert(ranksMatch(disconnected, [['D', 'A', 'E'], ['C', 'B']]),
+        'disconnected components have independent roots, including isolated nodes');
+    assert(Math.max(disconnected.positions.D.x, disconnected.positions.C.x)
+        < Math.min(disconnected.positions.A.x, disconnected.positions.B.x)
+        && Math.max(disconnected.positions.A.x, disconnected.positions.B.x) < disconnected.positions.E.x,
+        'disconnected components occupy separate horizontal boxes');
+    const longest = layered('A,B,C,D', 'A->B,B->C,A->C,C->D', { root: 'D' });
+    assert(ranksMatch(longest, [['A'], ['B'], ['C'], ['D']]),
+        'directed DAG retains longest-path ranks and ignores root');
+    assert(ranksMatch(layered('A,B,C', 'A->B,B-C'), [['A'], ['B'], ['C']]),
+        'mixed graphs use undirected distances for placement');
 } else {
     assert(false, 'computeGraphLayout is exported from graph.js');
 }

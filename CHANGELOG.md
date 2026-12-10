@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- Undirected and mixed `layout=layered` graphs now use shortest-path BFS rows,
+  rooted at `root=` or the first declared node, instead of eccentricity grouping
+  or endpoint-order-dependent tree placement. Disconnected components have separate
+  horizontal boxes. Invalid roots warn and fall back to the first declared node.
+- Directed DAG longest-path ranks, directed-cycle fallback, auto layout selection,
+  and explicit Hasse/tree layouts retain their existing behavior.
+- Authoring manual and agent skill document root selection and compatibility changes.
+
 ## [1.3.0] - 2026-12-10
 
 Thanks to [@VincentJGeisler](https://github.com/VincentJGeisler) for the security fix,

@@ -1,8 +1,8 @@
 ---
 name: scriptforge-notes
 description: Author, validate, update and render ScriptForge Studio handwritten notes, diagrams and declarative sketch scenes.
-version: 1.0.2
-updated: 2026-12-08
+version: 1.0.3
+updated: 2026-12-10
 maintainer: ScriptForge
 ---
 
@@ -153,9 +153,23 @@ General form:
 | `custom_image` | Offline traced image (one per note) |
 | `sketch` | Multi-line declarative scene (preferred for rich figures) |
 
-Useful graph parameters: `nodes=`, `edges=`, `layout=`, `levels=`,
+Useful graph parameters: `nodes=`, `edges=`, `layout=`, `levels=`, `root=`,
 `highlight=`, `highlightNodes=`, `showDegrees=true`, `directed=true`,
 `caption=`.
+
+For undirected or mixed `layout=layered`, rows are shortest-path BFS distances
+from `root=` (default: first declared node); arrow direction in mixed graphs
+does not affect placement. For example,
+`nodes=A,B,C,D | edges=A-B,A-C,B-D,C-D | layout=layered | root=A`
+gives A / B,C / D. Every edge is retained and joins the same or adjacent rows.
+Disconnected components occupy separate horizontal boxes and choose their first
+declared nodes as roots. An undeclared root warns and uses the default.
+Explicit roots keep ranks stable across declaration reordering. All-directed
+DAGs use longest-path ranks; directed cycles retain eccentricity grouping.
+`root=` only controls layered undirected/mixed placement; `layout=auto` still
+selects circular placement for cycles, and `levels=` controls Hasse only.
+This changes v1.3.0 undirected layered drawings, which used eccentricity for
+cycles and endpoint-order-dependent tree placement for forests.
 
 Useful grid parameters: `cols=`, `rows=` (cells `~`, rows `;`), `cells=`,
 `pointers=`, `fields=`, `bits=`.
@@ -531,7 +545,8 @@ The validator checks brackets, `[sketch]` blocks, frontmatter and note size.
 |---|---|---|
 | Raw `$$` or LaTeX in output | Old multi-line math in a non-collapsed path | Use one-line `$$ ... $$`; the renderer also collapses `$$` blocks |
 | Diagram is one giant node | Hyphen/U+2192 mismatch in an edge spec | Use `->` or `→`; both are supported |
-| `layout=layered` gives one flat row | Any graph containing a cycle collapses to a single row — including a diamond written undirected. Ranks only come from directed acyclic edges | Use `edges=A->B,B->C` for hierarchy, or `layout=hasse | levels=A:2,B:1,C:1,D:0` (level 0 is at the **bottom**) |
+| Undirected `layout=layered` has the wrong root | BFS ranks start from the first declared node by default | Add `root=A` to choose the root; undeclared roots warn and fall back to the first node. Other disconnected components use their first declared nodes and occupy separate horizontal boxes |
+| All-directed cyclic `layout=layered` gives one flat row | Directed cycles retain eccentricity grouping | Use `layout=circular` for cycles; directed DAGs use longest-path ranks and ignore `root=` |
 | `bypass` label inside a node | Arrow endpoint was not recognized | Use `A -> B`; Unicode `→` also works |
 | Diagram overlaps text | Layout directives missing or page preset too narrow | Use `@layout place=right/row` and `@page size=...` |
 | Huge scene clipped | One sketch taller than the page | Split into multiple `[sketch]` blocks |
