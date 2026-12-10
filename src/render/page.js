@@ -20,7 +20,7 @@ import { renderMathAST } from './math/renderer.js';
 import { renderHandSketchedDiagram, parseDiagramSpec } from './diagrams/index.js';
 import { estimateGraphHeight } from './diagrams/graph.js';
 import { measureSketch } from './sketch/engine.js';
-import { PAGE_PRESETS, parsePageDirective, SpatialExclusionManager } from './spatialLayout.js';
+import { PAGE_PRESETS, parsePageDirective, SpatialExclusionManager, resolveDiagramWidth } from './spatialLayout.js';
 
 function getNoiseEngine() {
     return noiseMod.noise || noiseMod.default || {
@@ -140,7 +140,7 @@ function resolvePagePreset(opts, pageCfg) {
     return preset;
 }
 
-function estimateDiagramHeight(specStr, lineSpacing = 34, fontFamily = 'Caveat') {
+function estimateDiagramHeight(specStr, lineSpacing = 34, fontFamily = 'Caveat', availWidth = 680) {
     const { diagType, params } = parseDiagramSpec(specStr);
     if (diagType === 'sketch') return Math.max(110, measureSketch(params.body || '', 680, fontFamily).height + 24);
     if (diagType === 'bitfield' || params.fields || params.bits) return 118;
@@ -151,7 +151,7 @@ function estimateDiagramHeight(specStr, lineSpacing = 34, fontFamily = 'Caveat')
         return Math.max(96, (rows + 1) * 34 + 28);
     }
     if (diagType === 'tree') return 180;
-    if (diagType === 'graph') return estimateGraphHeight(params);
+    if (diagType === 'graph') return estimateGraphHeight(params, availWidth);
     if (diagType === 'list' || params.list) return 76;
     if (diagType === 'svg') return (parseFloat(params.height) || 195) + 24;
     if (diagType === 'schematic' || diagType === 'circuit' || diagType === 'flipflop' || diagType === 'dfa') return 200;
@@ -414,16 +414,29 @@ export function renderFullPage() {
             const colB = columnBounds(curColIdx);
 
             let naturalW = colB.width;
-            let naturalH = estimateDiagramHeight(spec, lineSpacing, opts.fontFamily);
             if (parsed.diagType === 'sketch') {
                 const m = measureSketch(parsed.params.body || '', colB.width, opts.fontFamily);
                 naturalW = Math.max(100, m.width);
-                naturalH = Math.max(60, m.height);
             } else {
                 const explicitW = parseFloat(parsed.params.width || parsed.params.w || '');
                 if (Number.isFinite(explicitW) && explicitW > 0) {
                     naturalW = Math.min(colB.width, explicitW);
                 }
+            }
+            // Measure the height at the width the diagram will actually be drawn
+            // at, not at full column width. Graphs are re-laid-out for the target
+            // width, so a narrower float grows taller; estimating wide then drawing
+            // narrow under-reserves the exclusion and the caption overflows.
+            const drawW = resolveDiagramWidth({
+                naturalW,
+                colWidth: colB.width,
+                layout,
+                scale: Number(layout.scale || 1),
+            });
+            let naturalH = estimateDiagramHeight(spec, lineSpacing, opts.fontFamily, drawW);
+            if (parsed.diagType === 'sketch') {
+                const m = measureSketch(parsed.params.body || '', drawW, opts.fontFamily);
+                naturalH = Math.max(60, m.height);
             }
 
             const pad = Number(layout.pad ?? 12);

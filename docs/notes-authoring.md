@@ -121,13 +121,21 @@ Aliases: `circuit`, `schematic`, `flipflop`, `dfa`, `nfa`, `fsm`, `tree`, `list`
 | `nodes=` | `id` or `id:label`, comma-separated. |
 | `left=` / `right=` | The two sides of a bipartite graph. Use these instead of a `|` inside `nodes=`. |
 | `edges=` | `u-v` undirected, `u->v` directed, optional `:label`. |
-| `layout=` | `auto`, `layered`, `circular`, `bipartite`, `tree`, `hasse`. |
+| `layout=` | `auto`, `layered`, `circular`, `bipartite`, `tree`, `hasse`. **See the note below on `layered`.** |
 | `levels=` | `id:level,...` for `hasse`. |
 | `highlight=` | Edges to emphasise. |
 | `highlightNodes=` | Nodes to emphasise. |
 | `showDegrees=true` | Writes `deg(v)` beside each node. |
 | `directed=true` | Arrowheads for all edges. |
 | `caption=` | Caption below the figure. |
+
+> **Note on `layout=layered`:** this mode currently places nodes in **declaration
+> order from left to right**; it does not compute layers from the edge list. A
+> diamond graph declared as `nodes=A,B,C,D | edges=A-B,A-C,B-D,C-D | layout=layered`
+> renders as a straight chain `A—B—C—D`, not as three tiers.
+> **For a graph that must respect hierarchy, use `layout=hasse` with explicit
+> levels:** `layout=hasse | levels=A:0,B:1,C:1,D:2`. That produces the expected
+> bottom-up tiered layout.
 
 ### Universal mathematical sketches (`[sketch: ...]`)
 
