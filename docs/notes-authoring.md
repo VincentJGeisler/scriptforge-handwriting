@@ -171,6 +171,26 @@ Aliases: `circuit`, `schematic`, `flipflop`, `dfa`, `nfa`, `fsm`, `tree`, `list`
 - **All-directed DAG:** longest-path ranks place sources above successors. `root=` does
   not override these ranks. All-directed cycles retain the eccentricity fallback and can
   still occupy a single row. Use `layout=circular` for a general directed cycle.
+- **Fixed-size vertices:** vertices are a constant size and the layout does not measure
+  labels before placing them. Text wider than the node spacing can therefore run into a
+  neighbour. Short labels, or a smaller graph, avoid it.
+
+**Edge drawing, and one known cosmetic limitation.**
+
+Edges are drawn centre-to-centre between vertices, and the vertex is painted over the
+stroke. With two vertices that reads fine. **With three or more vertices in a straight line
+— any chain, such as `A-B,B-C,C-D` in `layout=layered` or `layout=list` — one stroke runs
+through every vertex in that line**, entering and leaving each circle. The diagram is
+correct; it simply looks like a skewer.
+
+It affects any layout that stacks a chain in one column. Measured on the current build:
+`layered`, `tree` and `hasse` all place a chain of four vertices at a single x, so all three
+show it. `circular` and `bipartite` place them at different offsets and do not.
+
+There is no horizontal-orientation parameter for `[DIAGRAM: graph]`; `dir=` belongs to
+`[sketch]` blocks, not here. So the options today are `layout=circular`, or drawing the path
+in a `[sketch]` block with `dir=LR`. Clipping edge endpoints to the vertex boundary would fix
+it properly and is tracked as an open issue.
 
 ```markdown
 [DIAGRAM: graph | nodes=A,B,C,D | edges=A-B,A-C,B-D,C-D | layout=layered | root=A]
