@@ -9,6 +9,7 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, resolve, sep } from 'node:path';
+import { readStyleFile, writeStyleFile, removeStyleFile } from '../mcp/style-store.mjs';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const PORT = Number(process.argv[2] || process.env.PORT || 8000);
@@ -34,6 +35,48 @@ const CONTENT_TYPES = {
 createServer(async (req, res) => {
     try {
         const { pathname } = new URL(req.url, 'http://localhost');
+
+        // --- Studio style file API -------------------------------------------------
+        // The studio persists its starting look to a JSON file on disk so it survives
+        // clearing the browser. Kept on this server because the app is otherwise static.
+        if (pathname === '/api/style') {
+            const json = (code, obj) => {
+                res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+                res.end(JSON.stringify(obj));
+            };
+
+            if (req.method === 'GET') {
+                const style = await readStyleFile();
+                return json(200, { ok: true, style: style || null });
+            }
+
+            if (req.method === 'PUT' || req.method === 'POST') {
+                let raw = '';
+                for await (const chunk of req) {
+                    raw += chunk;
+                    if (raw.length > 128 * 1024) {
+                        return json(413, { ok: false, errors: ['Style payload too large.'] });
+                    }
+                }
+                let parsed;
+                try {
+                    parsed = JSON.parse(raw || '{}');
+                } catch {
+                    return json(400, { ok: false, errors: ['Request body is not valid JSON.'] });
+                }
+                const written = await writeStyleFile(parsed);
+                return json(written.ok ? 200 : 400, written);
+            }
+
+            if (req.method === 'DELETE') {
+                const removed = await removeStyleFile();
+                return json(200, { ok: removed });
+            }
+
+            res.writeHead(405, { 'Allow': 'GET, POST, PUT, DELETE' });
+            return res.end();
+        }
+
         const relative = decodeURIComponent(pathname).replace(/^\/+/, '');
         const target = resolve(ROOT, relative || 'index.html');
 

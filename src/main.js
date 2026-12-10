@@ -4,7 +4,7 @@
 
 import { PRESETS } from './data/presets.js';
 import { initEvents } from './ui/events.js';
-import { applyStylePreset, loadPreset } from './ui/controls.js';
+import { applyStylePreset, loadPreset, initStylePresetSelect, initSavedStyle } from './ui/controls.js';
 import { initNotes } from './ui/notes.js';
 import { renderFullPage } from './render/page.js';
 
@@ -23,7 +23,11 @@ function bootScriptForge() {
     }
 
     initEvents();
-    applyStylePreset();
+    // Style init is async (file-backed with a localStorage fallback); the render below
+    // runs regardless so the page never waits on storage.
+    initStylePresetSelect()
+        .then(() => initSavedStyle())
+        .catch((err) => console.warn('[ScriptForge] style restore unavailable:', err.message));
     initNotes().catch((err) => console.warn('[ScriptForge] notes library unavailable:', err.message));
 
     if (document.fonts && document.fonts.ready) {

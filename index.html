@@ -236,6 +236,12 @@
                         <label class="text-xs text-slate-400">Style Preset</label>
                         <button data-action="stylePresetReset" class="text-[10px] text-indigo-300 underline hover:text-indigo-200">Reset</button>
                     </div>
+                    <div class="grid grid-cols-[1fr_auto] gap-1.5 mb-2">
+                        <select id="stylePresetSelect" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500">
+                        </select>
+                        <button data-action="saveStyleDefaults" id="saveStyleDefaults" title="Save the current font, ink, paper and every slider as your starting look" class="px-2 py-1 rounded-lg bg-indigo-600 border border-indigo-500 text-[10px] text-white transition hover:bg-indigo-500">Save as default</button>
+                    </div>
+                    <p id="styleSaveHint" class="text-[10px] text-slate-500 mb-2 leading-normal hidden"></p>
                     <div id="stylePresetBar" class="flex flex-wrap gap-2">
                         <button data-action="stylePreset" data-arg="classic_blue" title="Classic Blue: natural blue ballpoint on ruled paper" class="style-preset-btn px-2 py-1 rounded-lg bg-slate-900 border border-slate-700 text-[10px] text-slate-200 transition flex items-center gap-2 hover:bg-slate-700">
                             <span class="w-2 h-2 rounded-full" style="background:#1b3b8c"></span> Classic Blue
