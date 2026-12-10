@@ -758,6 +758,10 @@ export function computeGraphLayout(spec, opts = {}) {
         const allDirected = spec.edges.length > 0 && spec.edges.every((e) => e.directed);
 
         if (spec.layout === 'hasse') {
+            // A Hasse diagram draws only the covering relations, so the wires are
+            // direct lines between tiers. Orthogonal routing turns a diamond into
+            // something that reads as a circuit rather than a hierarchy.
+            routeStyle = 'straight';
             const levelOf = (id) => (Object.prototype.hasOwnProperty.call(spec.levels, id) ? spec.levels[id] : 0);
             const maxLevel = Math.max(0, ...ids.map(levelOf));
             const byLevel = new Map();
@@ -814,6 +818,9 @@ export function computeGraphLayout(spec, opts = {}) {
                 const span = step * Math.max(0, rowIds.length - 1);
                 const startX = (usable - span) / 2;
                 rowIds.forEach((id, column) => {
+                    // Hasse diagrams follow the mathematical convention: minimal
+                    // elements at the base, order increasing upward. Locked in by
+                    // verify-graph.mjs, so this is intended, not an oversight.
                     const y = spec.layout === 'hasse'
                         ? (rowCount - 1 - index) * LEVEL_GAP + NODE_R
                         : index * LEVEL_GAP + NODE_R;

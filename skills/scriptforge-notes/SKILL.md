@@ -531,7 +531,7 @@ The validator checks brackets, `[sketch]` blocks, frontmatter and note size.
 |---|---|---|
 | Raw `$$` or LaTeX in output | Old multi-line math in a non-collapsed path | Use one-line `$$ ... $$`; the renderer also collapses `$$` blocks |
 | Diagram is one giant node | Hyphen/U+2192 mismatch in an edge spec | Use `->` or `→`; both are supported |
-| `layout=layered` gives a straight chain | `layered` places nodes in declaration order, it does **not** compute layers from edges | Use `layout=hasse` with explicit `levels=A:0,B:1,C:1,D:2` |
+| `layout=layered` gives one flat row | Any graph containing a cycle collapses to a single row — including a diamond written undirected. Ranks only come from directed acyclic edges | Use `edges=A->B,B->C` for hierarchy, or `layout=hasse | levels=A:2,B:1,C:1,D:0` (level 0 is at the **bottom**) |
 | `bypass` label inside a node | Arrow endpoint was not recognized | Use `A -> B`; Unicode `→` also works |
 | Diagram overlaps text | Layout directives missing or page preset too narrow | Use `@layout place=right/row` and `@page size=...` |
 | Huge scene clipped | One sketch taller than the page | Split into multiple `[sketch]` blocks |

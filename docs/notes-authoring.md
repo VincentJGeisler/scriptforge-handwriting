@@ -148,20 +148,24 @@ Aliases: `circuit`, `schematic`, `flipflop`, `dfa`, `nfa`, `fsm`, `tree`, `list`
 | `left=` / `right=` | The two sides of a bipartite graph. Use these instead of a `|` inside `nodes=`. |
 | `edges=` | `u-v` undirected, `u->v` directed, optional `:label`. |
 | `layout=` | `auto`, `layered`, `circular`, `bipartite`, `tree`, `hasse`. **See the note below on `layered`.** |
-| `levels=` | `id:level,...` for `hasse`. |
+| `levels=` | `id:level,...` for `hasse`. **Level 0 renders at the bottom**, with higher levels above it — the mathematical Hasse convention, not top-down. |
 | `highlight=` | Edges to emphasise. |
 | `highlightNodes=` | Nodes to emphasise. |
 | `showDegrees=true` | Writes `deg(v)` beside each node. |
 | `directed=true` | Arrowheads for all edges. |
 | `caption=` | Caption below the figure. |
 
-> **Note on `layout=layered`:** this mode currently places nodes in **declaration
-> order from left to right**; it does not compute layers from the edge list. A
-> diamond graph declared as `nodes=A,B,C,D | edges=A-B,A-C,B-D,C-D | layout=layered`
-> renders as a straight chain `A—B—C—D`, not as three tiers.
-> **For a graph that must respect hierarchy, use `layout=hasse` with explicit
-> levels:** `layout=hasse | levels=A:0,B:1,C:1,D:2`. That produces the expected
-> bottom-up tiered layout.
+> **Note on `layout=layered`:** for a graph whose edges are all directed and acyclic, ranks come from
+> longest-path layering — sources above successors. **If the graph contains a cycle — including a diamond
+> written with undirected edges, where `A-B,A-C,B-D,C-D` is the cycle `A→B→D←C←A` — vertices are grouped
+> by eccentricity instead, and a symmetric graph collapses into a single row.**
+>
+> These fallbacks do not establish a semantic hierarchy. An undirected edge does not say which node is
+> above which.
+>
+> **To request a top-down hierarchy, use directed edges:** `edges=A->B,A->C,B->D,C->D`.
+> **For explicit ranks, use `layout=hasse` with `levels=`,** remembering that level 0 renders at the
+> bottom: to put A above B/C above D, write `levels=A:2,B:1,C:1,D:0`.
 
 ### Universal mathematical sketches (`[sketch: ...]`)
 
